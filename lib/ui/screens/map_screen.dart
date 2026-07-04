@@ -14,7 +14,7 @@ class MapScreen extends StatefulWidget {
 }
 
 class _MapScreenState extends State<MapScreen> {
-  late GoogleMapController _mapController;
+  GoogleMapController? _mapController;
   final TextEditingController _searchController = TextEditingController();
 
   @override
@@ -53,7 +53,9 @@ class _MapScreenState extends State<MapScreen> {
                 debugPrint("On tap: $latLng");
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text("${latLng.latitude}, ${latLng.longitude}"),
+                    content: Text(
+                      "Tapped: ${latLng.latitude}, ${latLng.longitude}",
+                    ),
                   ),
                 );
               },
@@ -72,9 +74,149 @@ class _MapScreenState extends State<MapScreen> {
               onMapCreated: (GoogleMapController controller) async {
                 _mapController = controller;
 
-                await _mapController.setMapStyle(
+                await _mapController?.setMapStyle(
                   isDark ? darkStyle : lightStyle,
                 );
+              },
+
+              /// Markers: It set a pin to specific location
+              markers: <Marker>{
+                Marker(
+                  onTap: () {
+                    print("Home tapped");
+                  },
+                  markerId: MarkerId("home"),
+                  position: LatLng(23.808325987058403, 90.37642423063517),
+                  icon: BitmapDescriptor.defaultMarkerWithHue(
+                    BitmapDescriptor.hueBlue,
+                  ),
+                  infoWindow: InfoWindow(
+                    title: "Home",
+                    snippet: "This is my Home",
+                    onTap: () {
+                      print("Home Info window tapped");
+                    },
+                  ),
+
+                  /// this is for show or not show tap event.but it is not working
+                  consumeTapEvents: false,
+
+                  /// this draggable make the marker draggable.
+                  /// user can move the marker.below dragg function will do the position event
+                  draggable: true,
+
+                  onDragStart: (position) {
+                    print("Drag Start: $position");
+                  },
+
+                  onDrag: (position) {
+                    print("Dragging: $position");
+                  },
+
+                  onDragEnd: (position) {
+                    print("Drag End: $position");
+                  },
+                ),
+                Marker(
+                  onTap: () {
+                    print("Office tapped");
+                  },
+                  markerId: MarkerId("office"),
+                  position: LatLng(23.807919856745922, 90.38296647369862),
+                  icon: BitmapDescriptor.defaultMarkerWithHue(
+                    BitmapDescriptor.hueRed,
+                  ),
+                  infoWindow: InfoWindow(
+                    title: "Office",
+                    snippet: "This is my Office",
+                    onTap: () {
+                      print("Office Info window tapped");
+                    },
+                  ),
+
+                  /// this is for show or not show tap event.but it is not working
+                  consumeTapEvents: false,
+
+                  /// this draggable make the marker draggable.
+                  /// user can move the marker.below dragg function will do the position event
+                  draggable: true,
+
+                  onDragStart: (position) {
+                    print("Drag Start: $position");
+                  },
+
+                  onDrag: (position) {
+                    print("Dragging: $position");
+                  },
+
+                  onDragEnd: (position) {
+                    print("Drag End: $position");
+                  },
+                ),
+              },
+
+              polylines: <Polyline>{
+                /// We can add many polyline
+                Polyline(
+                  polylineId: PolylineId("home_to_office"),
+                  points: [
+                    //home
+                    LatLng(23.808325987058403, 90.37642423063517),
+                    //office
+                    LatLng(23.807919856745922, 90.38296647369862),
+                    LatLng(23.810948319047448, 90.37813950330019),
+                    LatLng(23.810881143347935, 90.38287226110697),
+                    //home
+                    LatLng(23.808325987058403, 90.37642423063517),
+                  ],
+                  onTap: () {},
+                  color: Colors.red,
+                  width: 5,
+                  endCap: .roundCap,
+                  startCap: .buttCap,
+                  visible: true,
+                  jointType: .round,
+                ),
+              },
+
+              /// Circles
+              circles: <Circle>{
+                /// we can make multiple circle
+                Circle(
+                  circleId: CircleId("traffic_zone"),
+                  center: LatLng(23.807097776394993, 90.36861263215542),
+                  radius: 300,
+                  strokeWidth: 5,
+                  strokeColor: Colors.red,
+                  fillColor: Colors.red.withAlpha(40),
+                  onTap: () {
+                    print('On tapped red zone');
+                  },
+                  consumeTapEvents: true,
+                  visible: true,
+                ),
+              },
+
+              polygons: <Polygon>{
+                //we can draw multiple polygon
+                Polygon(
+                  polygonId: PolygonId("random_polygon"),
+                  points: [
+                    LatLng(23.800248246770213, 90.36527360911222),
+                    LatLng(23.80048384095644, 90.36826695419083),
+                    LatLng(23.80139676439232, 90.368824853632),
+                    LatLng(23.802535455599592, 90.36711896880225),
+                    LatLng(23.801936662329844, 90.36485518453132),
+                  ],
+                  fillColor: Colors.purple.withAlpha(40),
+                  strokeColor: Colors.purple,
+                  strokeWidth: 5,
+                  onTap: () {
+                    print("On tapped random polygon");
+                  },
+                  consumeTapEvents: true,
+                  visible: true,
+                ),
               },
             ),
 
@@ -160,6 +302,7 @@ class _MapScreenState extends State<MapScreen> {
                     onTap: _updateCameraPosition,
                     child: Card(
                       elevation: 6,
+                      color: Colors.white,
                       child: Container(
                         width: 40,
                         height: 40,
@@ -205,20 +348,21 @@ class _MapScreenState extends State<MapScreen> {
 
   void _updateCameraPosition() {
     /// this move camera without animation
-    // _controller.moveCamera(
+    // _mapController.moveCamera(
     //   CameraUpdate.newCameraPosition(
-    //     CameraPosition(target: LatLng(23.808307061524527, 90.37646746907932)),
+    //     CameraPosition(target: LatLng(23.808307061524527, 90.37646746907932), zoom: 16),
     //   ),
     // );
 
     /// this move camera with animation
-    _mapController.animateCamera(
+    _mapController?.animateCamera(
       CameraUpdate.newCameraPosition(
         CameraPosition(
           zoom: 16,
           target: LatLng(23.808307061524527, 90.37646746907932),
         ),
       ),
+      duration: Duration(milliseconds: 300),
     );
   }
 
@@ -227,7 +371,7 @@ class _MapScreenState extends State<MapScreen> {
       isDark = !isDark;
     });
 
-    await _mapController.setMapStyle(isDark ? darkStyle : lightStyle);
+    await _mapController?.setMapStyle(isDark ? darkStyle : lightStyle);
   }
 
   String? darkStyle;
@@ -237,6 +381,13 @@ class _MapScreenState extends State<MapScreen> {
     darkStyle = await rootBundle.loadString("assets/map_styles/dark.json");
 
     lightStyle = await rootBundle.loadString("assets/map_styles/light.json");
+  }
+
+  @override
+  void dispose() {
+    _mapController?.dispose();
+    super.dispose();
+
   }
 
   void _showBottomSheet() {
