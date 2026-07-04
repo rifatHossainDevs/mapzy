@@ -254,41 +254,49 @@ class _MapScreenState extends State<MapScreen> {
               ),
             ),
 
-            /// Map type
             Positioned(
               right: 6,
               top: 104,
-              child: GestureDetector(
-                onTap: _showBottomSheet,
-                child: Card(
-                  shape: CircleBorder(),
-                  elevation: 6,
-                  color: Colors.white,
-                  child: SizedBox(
-                    width: 36,
-                    height: 36,
-                    child: Icon(Icons.menu_open, color: Colors.black, size: 20),
+              child: Column(
+                children: [
+                  /// Map type
+                  GestureDetector(
+                    onTap: _showBottomSheet,
+                    child: Card(
+                      shape: CircleBorder(),
+                      elevation: 6,
+                      color: Colors.white,
+                      child: SizedBox(
+                        width: 36,
+                        height: 36,
+                        child: Icon(
+                          Icons.menu_open,
+                          color: Colors.black,
+                          size: 20,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-              ),
-            ),
 
-            /// Mode change
-            Positioned(
-              right: 6,
-              top: 152,
-              child: GestureDetector(
-                onTap: _changeMode,
-                child: Card(
-                  shape: CircleBorder(),
-                  elevation: 6,
-                  color: Colors.white,
-                  child: SizedBox(
-                    width: 36,
-                    height: 36,
-                    child: Icon(Icons.lightbulb, color: Colors.black, size: 20),
+                  /// Mode change
+                  GestureDetector(
+                    onTap: _changeMode,
+                    child: Card(
+                      shape: CircleBorder(),
+                      elevation: 6,
+                      color: Colors.white,
+                      child: SizedBox(
+                        width: 36,
+                        height: 36,
+                        child: Icon(
+                          isDark ? Icons.light_mode : Icons.nightlight,
+                          color: Colors.black,
+                          size: 20,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
 
@@ -387,7 +395,6 @@ class _MapScreenState extends State<MapScreen> {
   void dispose() {
     _mapController?.dispose();
     super.dispose();
-
   }
 
   void _showBottomSheet() {

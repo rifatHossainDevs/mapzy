@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mapzy/ui/screens/map_screen.dart';
+import 'package:mapzy/ui/screens/my_Location.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,7 +17,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Mapzy',
-      home: MapScreen(),
+      home: MyLocation(),
       theme: ThemeData(),
     );
   }

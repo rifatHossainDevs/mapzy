@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 import 'model/map_type.dart';
 
 const List<MapTypeModel> mapTypes = [
@@ -22,3 +24,7 @@ const List<MapTypeModel> mapTypes = [
     type: MapTypeOption.terrain,
   ),
 ];
+
+void showMessage(BuildContext context, String message) {
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+}
