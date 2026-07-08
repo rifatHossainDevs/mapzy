@@ -82,6 +82,43 @@ class _MapScreenState extends State<MapScreen> {
           /// this is for show or not show tap event.but it is not working
           consumeTapEvents: false,
         ),
+
+      // Marker(
+      //   onTap: () {
+      //     print("Home tapped");
+      //   },
+      //   markerId: MarkerId("home"),
+      //   position: LatLng(23.808325987058403, 90.37642423063517),
+      //   icon: BitmapDescriptor.defaultMarkerWithHue(
+      //     BitmapDescriptor.hueBlue,
+      //   ),
+      //   infoWindow: InfoWindow(
+      //     title: "Home",
+      //     snippet: "This is my Home",
+      //     onTap: () {
+      //       print("Home Info window tapped");
+      //     },
+      //   ),
+      //
+      //   /// this is for show or not show tap event.but it is not working
+      //   consumeTapEvents: false,
+      //
+      //   /// this draggable make the marker draggable.
+      //   /// user can move the marker.below dragg function will do the position event
+      //   draggable: true,
+      //
+      //   onDragStart: (position) {
+      //     print("Drag Start: $position");
+      //   },
+      //
+      //   onDrag: (position) {
+      //     print("Dragging: $position");
+      //   },
+      //
+      //   onDragEnd: (position) {
+      //     print("Drag End: $position");
+      //   },
+      // ),
       Marker(
         onTap: () {
           print("Office tapped");

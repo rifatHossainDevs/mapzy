@@ -39,6 +39,7 @@ dependencies:
   geolocator: ^14.0.3
   hybrid_map_marker: ^1.0.0
   flutter_svg: ^2.0.0
+  flutter_compass: ^0.8.1
 
 dev_dependencies:
   flutter_test:
