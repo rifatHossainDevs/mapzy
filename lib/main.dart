@@ -17,7 +17,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Mapzy',
-      home: MyLocation(),
+      home: MapScreen(),
       theme: ThemeData(),
     );
   }

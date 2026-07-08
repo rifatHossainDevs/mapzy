@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
@@ -20,11 +23,53 @@ class _MapScreenState extends State<MapScreen> {
   @override
   void initState() {
     super.initState();
+    //addCustomIcon();
     loadStyle();
+    _listenCurrentLocation();
   }
+
+  Position? _currentPosition;
+  StreamSubscription<Position>? _locationSubscriber;
+  StreamSubscription<Position>? _currentLocationSubscriber;
+  late LocationSettings _locationSettings;
+  List<LatLng> _latLngList = [];
+  bool isListening = false;
 
   MapTypeOption selectedMap = MapTypeOption.normal;
   bool isDark = false;
+
+  double trackedDistance = 0.0;
+  Duration trackedTime = Duration.zero;
+
+  DateTime? _lastResumeTime;
+  Timer? _trackingTimer;
+  Duration _elapsedBeforePause = Duration.zero;
+
+  String? darkStyle;
+  String? lightStyle;
+
+  // BitmapDescriptor markerIcon = BitmapDescriptor.defaultMarker;
+  //
+  // Future<BitmapDescriptor> getCustomMarker() async {
+  //   ByteData data = await rootBundle.load("assets/images/my_location.png");
+  //
+  //   final codec = await ui.instantiateImageCodec(
+  //     data.buffer.asUint8List(),
+  //     targetWidth: 30,
+  //     targetHeight: 30,
+  //   );
+  //
+  //   final frame = await codec.getNextFrame();
+  //
+  //   final bytes = await frame.image.toByteData(format: ui.ImageByteFormat.png);
+  //
+  //   return BitmapDescriptor.bytes(bytes!.buffer.asUint8List());
+  // }
+  //
+  // Future<void> addCustomIcon() async {
+  //   markerIcon = await getCustomMarker();
+  //   setState(() {});
+  // }
 
   @override
   Widget build(BuildContext context) {
@@ -69,8 +114,8 @@ class _MapScreenState extends State<MapScreen> {
                 MapTypeOption.terrain => MapType.terrain,
               },
               trafficEnabled: true,
-              myLocationEnabled: true,
-              myLocationButtonEnabled: true,
+              // myLocationEnabled: true,
+              // myLocationButtonEnabled: true,
               onMapCreated: (GoogleMapController controller) async {
                 _mapController = controller;
 
@@ -81,42 +126,62 @@ class _MapScreenState extends State<MapScreen> {
 
               /// Markers: It set a pin to specific location
               markers: <Marker>{
-                Marker(
-                  onTap: () {
-                    print("Home tapped");
-                  },
-                  markerId: MarkerId("home"),
-                  position: LatLng(23.808325987058403, 90.37642423063517),
-                  icon: BitmapDescriptor.defaultMarkerWithHue(
-                    BitmapDescriptor.hueBlue,
+                // Marker(
+                //   onTap: () {
+                //     print("Home tapped");
+                //   },
+                //   markerId: MarkerId("home"),
+                //   position: LatLng(23.808325987058403, 90.37642423063517),
+                //   icon: BitmapDescriptor.defaultMarkerWithHue(
+                //     BitmapDescriptor.hueBlue,
+                //   ),
+                //   infoWindow: InfoWindow(
+                //     title: "Home",
+                //     snippet: "This is my Home",
+                //     onTap: () {
+                //       print("Home Info window tapped");
+                //     },
+                //   ),
+                //
+                //   /// this is for show or not show tap event.but it is not working
+                //   consumeTapEvents: false,
+                //
+                //   /// this draggable make the marker draggable.
+                //   /// user can move the marker.below dragg function will do the position event
+                //   draggable: true,
+                //
+                //   onDragStart: (position) {
+                //     print("Drag Start: $position");
+                //   },
+                //
+                //   onDrag: (position) {
+                //     print("Dragging: $position");
+                //   },
+                //
+                //   onDragEnd: (position) {
+                //     print("Drag End: $position");
+                //   },
+                // ),
+                if (_currentPosition != null)
+                  Marker(
+                    markerId: MarkerId("current_location"),
+                    position: LatLng(
+                      _currentPosition!.latitude,
+                      _currentPosition!.longitude,
+                    ),
+                    icon: BitmapDescriptor.defaultMarkerWithHue(
+                      BitmapDescriptor.hueGreen,
+                    ),
+                    infoWindow: InfoWindow(
+                      title: "My Current Location",
+                      snippet: _currentPosition == null
+                          ? "Fetching location..."
+                          : "Lat: ${_currentPosition!.latitude}, Lng: ${_currentPosition!.longitude}",
+                    ),
+
+                    /// this is for show or not show tap event.but it is not working
+                    consumeTapEvents: false,
                   ),
-                  infoWindow: InfoWindow(
-                    title: "Home",
-                    snippet: "This is my Home",
-                    onTap: () {
-                      print("Home Info window tapped");
-                    },
-                  ),
-
-                  /// this is for show or not show tap event.but it is not working
-                  consumeTapEvents: false,
-
-                  /// this draggable make the marker draggable.
-                  /// user can move the marker.below dragg function will do the position event
-                  draggable: true,
-
-                  onDragStart: (position) {
-                    print("Drag Start: $position");
-                  },
-
-                  onDrag: (position) {
-                    print("Dragging: $position");
-                  },
-
-                  onDragEnd: (position) {
-                    print("Drag End: $position");
-                  },
-                ),
                 Marker(
                   onTap: () {
                     print("Office tapped");
@@ -158,17 +223,8 @@ class _MapScreenState extends State<MapScreen> {
               polylines: <Polyline>{
                 /// We can add many polyline
                 Polyline(
-                  polylineId: PolylineId("home_to_office"),
-                  points: [
-                    //home
-                    LatLng(23.808325987058403, 90.37642423063517),
-                    //office
-                    LatLng(23.807919856745922, 90.38296647369862),
-                    LatLng(23.810948319047448, 90.37813950330019),
-                    LatLng(23.810881143347935, 90.38287226110697),
-                    //home
-                    LatLng(23.808325987058403, 90.37642423063517),
-                  ],
+                  polylineId: PolylineId("walking_line"),
+                  points: _latLngList,
                   onTap: () {},
                   color: Colors.red,
                   width: 5,
@@ -197,6 +253,7 @@ class _MapScreenState extends State<MapScreen> {
                 ),
               },
 
+              /// Polygon
               polygons: <Polygon>{
                 //we can draw multiple polygon
                 Polygon(
@@ -220,6 +277,7 @@ class _MapScreenState extends State<MapScreen> {
               },
             ),
 
+            /// Search bar
             Positioned(
               top: 40,
               left: 16,
@@ -254,6 +312,92 @@ class _MapScreenState extends State<MapScreen> {
               ),
             ),
 
+            /// Walking
+            Positioned(
+              left: 6,
+              bottom: 24,
+              child: Column(
+                crossAxisAlignment: .start,
+                children: [
+                  Card(
+                    color: Colors.white,
+                    child: Padding(
+                      padding: const EdgeInsets.all(8.0),
+                      child: Column(
+                        crossAxisAlignment: .start,
+                        children: [
+                          Text(isListening ? "🚶 Walking" : "🚷 Not walking"),
+                          Text("Distance: $formattedDistance"),
+                          Text("Time: $formattedTime"),
+                          Text(
+                            _currentPosition == null
+                                ? "Avg Speed: Calculating..."
+                                : "Avg Speed: ${showSpeed()}",
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      GestureDetector(
+                        onTap: isListening
+                            ? _stopListening
+                            : _listenCurrentLocationForTracking,
+                        child: Card(
+                          elevation: 8,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadiusGeometry.circular(24),
+                          ),
+                          color: Colors.blue,
+                          child: Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.nordic_walking_sharp,
+                                  color: Colors.white,
+                                  size: 20,
+                                ),
+                                SizedBox(width: 8),
+                                Text(
+                                  isListening
+                                      ? "Stop Walking"
+                                      : "Start Walking",
+                                  style: GoogleFonts.ubuntu(
+                                    fontSize: 16,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      InkWell(
+                        onTap: _stopListeningAndClearList,
+                        child: Card(
+                          elevation: 6,
+                          shape: CircleBorder(),
+                          color: Colors.blue,
+                          child: SizedBox(
+                            height: 36,
+                            width: 36,
+                            child: Icon(
+                              Icons.refresh,
+                              size: 20,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+
+            ///Map type and mode column
             Positioned(
               right: 6,
               top: 104,
@@ -354,6 +498,13 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
+  String showSpeed() {
+    if (_currentPosition!.speed > 2.00) {
+      return "${_currentPosition!.speed.toStringAsFixed(2)} m/s";
+    }
+    return "0.00 m/s";
+  }
+
   void _updateCameraPosition() {
     /// this move camera without animation
     // _mapController.moveCamera(
@@ -363,15 +514,242 @@ class _MapScreenState extends State<MapScreen> {
     // );
 
     /// this move camera with animation
+    if (_currentPosition == null) return;
     _mapController?.animateCamera(
       CameraUpdate.newCameraPosition(
         CameraPosition(
           zoom: 16,
-          target: LatLng(23.808307061524527, 90.37646746907932),
+          target: LatLng(
+            _currentPosition!.latitude,
+            _currentPosition!.longitude,
+          ),
         ),
       ),
       duration: Duration(milliseconds: 300),
     );
+  }
+
+  Future<void> _stopListening() async {
+    _elapsedBeforePause = trackedTime;
+    await _locationSubscriber?.cancel();
+    _locationSubscriber = null;
+    _trackingTimer?.cancel();
+
+    _lastResumeTime = null;
+
+    isListening = false;
+
+    setState(() {});
+  }
+
+  Future<void> _stopListeningAndClearList() async {
+    await _locationSubscriber?.cancel();
+    _locationSubscriber = null;
+    _trackingTimer?.cancel();
+
+    isListening = false;
+
+    _latLngList.clear();
+    _elapsedBeforePause = Duration.zero;
+
+    trackedDistance = 0;
+    trackedTime = Duration.zero;
+
+    _lastResumeTime = null;
+
+    setState(() {});
+  }
+
+  Future<void> _listenCurrentLocation() async {
+    handleLocationPermission(
+      onSuccess: () {
+        /// get real time location
+        _currentLocationSubscriber = Geolocator.getPositionStream().listen(
+          (Position newPosition) {
+            //print(_currentPosition);
+
+            setState(() {
+              _currentPosition = newPosition;
+            });
+          },
+          onError: (error) {
+            debugPrint(error);
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _listenCurrentLocationForTracking() async {
+    if (isListening) return;
+
+    handleLocationPermission(
+      onSuccess: () {
+        setState(() {
+          isListening = true;
+        });
+        _locationSettings = AndroidSettings(
+          intervalDuration: Duration(seconds: 10),
+          timeLimit: Duration(minutes: 1),
+        );
+
+        _lastResumeTime = DateTime.now();
+
+        _trackingTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+          if (_lastResumeTime != null) {
+            setState(() {
+              trackedTime =
+                  _elapsedBeforePause +
+                  DateTime.now().difference(_lastResumeTime!);
+            });
+          }
+        });
+
+        /// get real time location
+        _locationSubscriber =
+            Geolocator.getPositionStream(
+              locationSettings: _locationSettings,
+            ).listen(
+              (Position newPosition) {
+                // _currentPosition = newPosition;
+                // print(_currentPosition);
+                _latLngList.add(
+                  LatLng(newPosition.latitude, newPosition.longitude),
+                );
+
+                if (_latLngList.length > 1) {
+                  final previous = _latLngList[_latLngList.length - 2];
+                  final current = _latLngList.last;
+
+                  final distance = Geolocator.distanceBetween(
+                    previous.latitude,
+                    previous.longitude,
+                    current.latitude,
+                    current.longitude,
+                  );
+
+                  if (distance >= 3) {
+                    trackedDistance += distance;
+                  }
+                }
+
+                //print(_latLngList);
+                setState(() {});
+              },
+              onError: (error) {
+                print(error);
+                isListening = false;
+                setState(() {});
+              },
+            );
+
+        ///This is for stopped tracking in 1 minute
+        // Future.delayed(const Duration(minutes: 1), () {
+        //   _locationSubscriber?.cancel();
+        //   print("Tracking stopped");
+        // });
+      },
+    );
+  }
+
+  String get formattedDistance {
+    if (trackedDistance < 1000) {
+      return "${trackedDistance.toStringAsFixed(0)} m";
+    } else {
+      return "${(trackedDistance / 1000).toStringAsFixed(2)} km";
+    }
+  }
+
+  String get formattedTime {
+    String twoDigits(int n) => n.toString().padLeft(2, '0');
+
+    final hours = twoDigits(trackedTime.inHours);
+    final minutes = twoDigits(trackedTime.inMinutes.remainder(60));
+    final seconds = twoDigits(trackedTime.inSeconds.remainder(60));
+
+    return "$hours:$minutes:$seconds";
+  }
+
+  Future<void> handleLocationPermission({
+    required VoidCallback onSuccess,
+  }) async {
+    /// Check if location permission enabled
+    bool isPermissionEnabled = await _isPermissionEnabled();
+    if (isPermissionEnabled) {
+      /// check if location service enabled
+      bool isLocationServiceEnabled =
+          await Geolocator.isLocationServiceEnabled();
+      if (isLocationServiceEnabled) {
+        /// Action
+        onSuccess();
+      } else {
+        /// if no, then ask to enable location service by open location settings
+
+        showLocationServiceEnableDialog(
+          title: 'Location Service Disabled',
+          content:
+              "Your device Location/GPS is turned off.Please turn it on to use this Mapzy app.",
+          onSuccess: _openLocationSettings,
+        );
+      }
+    } else {
+      /// if no, then request permission
+      bool requestPermission = await _requestPermission();
+      if (requestPermission) {
+        onSuccess();
+      } else {
+        showLocationServiceEnableDialog(
+          title: 'Location Permission Denied',
+          content:
+              "You denied Location permission.Please give location permission to use this Mapzy app.",
+          onSuccess: _openAppSettings,
+        );
+      }
+    }
+  }
+
+  Future<void> _openAppSettings() async {
+    Geolocator.openAppSettings();
+  }
+
+  Future<void> _openLocationSettings() async {
+    Geolocator.openLocationSettings();
+  }
+
+  void showLocationServiceEnableDialog({
+    required String title,
+    required String content,
+    required VoidCallback onSuccess,
+  }) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: Text(
+          content,
+          style: GoogleFonts.ubuntu(fontSize: 18, color: Colors.black),
+        ),
+        actions: [
+          TextButton(
+            onPressed: onSuccess,
+            child: Text(
+              "Turn On",
+              style: GoogleFonts.ubuntu(fontSize: 16, color: Colors.blue),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<bool> _isPermissionEnabled() async {
+    LocationPermission permission = await Geolocator.checkPermission();
+    return permission == .always || permission == .whileInUse;
+  }
+
+  Future<bool> _requestPermission() async {
+    LocationPermission permission = await Geolocator.requestPermission();
+    return permission == .always || permission == .whileInUse;
   }
 
   Future<void> _changeMode() async {
@@ -382,9 +760,6 @@ class _MapScreenState extends State<MapScreen> {
     await _mapController?.setMapStyle(isDark ? darkStyle : lightStyle);
   }
 
-  String? darkStyle;
-  String? lightStyle;
-
   Future<void> loadStyle() async {
     darkStyle = await rootBundle.loadString("assets/map_styles/dark.json");
 
@@ -394,6 +769,10 @@ class _MapScreenState extends State<MapScreen> {
   @override
   void dispose() {
     _mapController?.dispose();
+    _locationSubscriber?.cancel();
+    _currentLocationSubscriber?.cancel();
+    _trackingTimer?.cancel();
+    _searchController.dispose();
     super.dispose();
   }
 
