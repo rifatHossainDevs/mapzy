@@ -68,6 +68,7 @@ flutter:
     - assets/map_styles/
     - assets/images/
     - assets/images/location.svg
+    - assets/images/direction.svg
   #   - images/a_dot_ham.jpeg
 
   # An image asset can refer to one or more resolution-specific "variants", see

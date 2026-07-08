@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_compass/flutter_compass.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -21,6 +22,8 @@ class MapScreen extends StatefulWidget {
 class _MapScreenState extends State<MapScreen> {
   GoogleMapController? _mapController;
   final TextEditingController _searchController = TextEditingController();
+  double _heading = 0;
+  StreamSubscription<CompassEvent>? _compassSubscription;
 
   @override
   void initState() {
@@ -28,6 +31,14 @@ class _MapScreenState extends State<MapScreen> {
     //addCustomIcon();
     loadStyle();
     _listenCurrentLocation();
+    _compassSubscription =
+        FlutterCompass.events?.listen((event) {
+          if (!mounted) return;
+
+          setState(() {
+            _heading = event.heading ?? 0;
+          });
+        });
   }
 
   Position? _currentPosition;
@@ -54,12 +65,18 @@ class _MapScreenState extends State<MapScreen> {
   Future<Set<Marker>> _createMarkers() async {
     await Future.wait([
       _hybridMapMarker.cacheSvg(path: "assets/images/location.svg"),
+      _hybridMapMarker.cacheSvg(path: "assets/images/direction.svg"),
     ]);
 
     final size = Size(20, 20);
 
     final svgMarker = await _hybridMapMarker.createIcon(
       SvgPicture.asset("assets/images/location.svg", color: Colors.blueAccent),
+      size: size,
+    );
+
+    final svgMarker2 = await _hybridMapMarker.createIcon(
+      SvgPicture.asset("assets/images/direction.svg", color: Colors.blueAccent),
       size: size,
     );
 
@@ -71,7 +88,10 @@ class _MapScreenState extends State<MapScreen> {
             _currentPosition!.latitude,
             _currentPosition!.longitude,
           ),
-          icon: svgMarker,
+          icon: svgMarker2,
+          rotation: _heading,
+          flat: true,
+          anchor: const Offset(.5, .5),
           infoWindow: InfoWindow(
             title: "My Current Location",
             snippet: _currentPosition == null
@@ -786,6 +806,7 @@ class _MapScreenState extends State<MapScreen> {
     _currentLocationSubscriber?.cancel();
     _trackingTimer?.cancel();
     _searchController.dispose();
+    _compassSubscription?.cancel();
     super.dispose();
   }
 
